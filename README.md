@@ -47,5 +47,4 @@ Thời gian chờ trung bình của RR khớp với `expected.csv` (làm tròn 2
 
 | Họ tên | MSSV | Phần việc |
 |---|---|---|
-| _(điền)_ | _(điền)_ | Round Robin |
-| _(điền)_ | _(điền)_ | _(điền)_ |
+| Nguyễn Thành Long | A53520 | Round Robin |
