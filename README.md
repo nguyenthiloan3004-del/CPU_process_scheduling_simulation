@@ -1,22 +1,5 @@
 # Mô phỏng điều phối tiến trình CPU: Round Robin
 
-Bài tập lớn môn Cấu trúc dữ liệu và giải thuật (C++17).
-
-> Hiện tại mã nguồn gồm phần **Round Robin**. FCFS và phiên bản cải tiến chưa có trong tệp này.
-
-## Biên dịch và chạy
-
-Yêu cầu trình biên dịch hỗ trợ C++17 (ví dụ `g++`).
-
-```bash
-g++ -std=c++17 -O2 -Wall -Wextra round_robin.cpp -o rr
-./rr sample.txt        # dùng q trong tệp
-./rr cpu10.txt 8       # thay q = 8
-```
-
-Trên Windows (PowerShell), chạy bằng `.\rr.exe sample.txt`.
-Nếu không truyền tên tệp, chương trình đọc `sample.txt` ở thư mục hiện tại.
-
 ## Dữ liệu đầu vào
 
 Dòng đầu là `n q`, sau đó là `n` dòng `PID thời_điểm_đến thời_gian_CPU`.
