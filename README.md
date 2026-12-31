@@ -1,68 +1,58 @@
-# Mô phỏng điều phối tiến trình CPU: Round Robin
+# Mô phỏng điều phối tiến trình CPU
 
-Bài tập lớn môn Cấu trúc dữ liệu và giải thuật (C++17).
-
-> Hiện tại mã nguồn gồm phần **Round Robin**. FCFS và phiên bản cải tiến chưa có trong tệp này.
-
-## Biên dịch và chạy
-
-Yêu cầu trình biên dịch hỗ trợ C++17 (ví dụ `g++`).
-
-```bash
-g++ -std=c++17 -O2 -Wall -Wextra round_robin.cpp -o rr
-./rr sample.txt        # dùng q trong tệp
-./rr cpu10.txt 8       # thay q = 8
-```
-
-Trên Windows (PowerShell), chạy bằng `.\rr.exe sample.txt`.
-Nếu không truyền tên tệp, chương trình đọc `sample.txt` ở thư mục hiện tại.
+Chương trình C++ mô phỏng và so sánh ba thuật toán điều phối tiến trình CPU trên giao diện Console: `FCFS`, `Round Robin (RR)` và `Improved Round Robin`.
 
 ## Dữ liệu đầu vào
 
-Dòng đầu là `n q`, sau đó là `n` dòng `PID thời_điểm_đến thời_gian_CPU`.
+Chương trình hỗ trợ nhập từ bàn phím (mục `1`) hoặc đọc từ file `.txt` (mục `2`).
+
+Với nhập tay, dòng đầu là số tiến trình, Time Quantum, sau đó là dòng `PID, Arrival Time, Burst Time`(PID thời_điểm_đến thời_gian_CPU).
 
 ```text
-2 2
+4 2
 P1 0 5
-P2 1 2
+P2 1 3
+P3 2 8
+P4 3 1
 ```
 
-Chương trình từ chối: `q <= 0`, thời điểm đến âm, thời gian CPU `<= 0`, mã trùng, số tiến trình không khớp `n`.
+Chương trình từ chối: `n <= 0`, `q <= 0`, thời điểm đến âm, thời gian CPU `<= 0`, trùng `PID`, dữ liệu nhập sai định dạng.
 
 ## Kết quả đầu ra
 
-- Biểu đồ Gantt dạng văn bản, có khoảng CPU rỗi (`IDLE`).
-- Bảng thời điểm hoàn thành, thời gian chờ, đáp ứng, lưu lại và kiểm tra tổng thời gian chạy.
-- Thời gian chờ trung bình, đáp ứng trung bình, số lần đổi tiến trình.
+* Biểu đồ Gantt dạng văn bản, có khoảng CPU rỗi (`IDLE`).
+* Bảng thời điểm hoàn thành (`CT`), quay vòng (`TAT`), chờ (`WT`), đáp ứng (`RT`).
+* Thời gian quay vòng trung bình, chờ trung bình, đáp ứng trung bình và số lần đổi tiến trình (`Switches`).
+* Bảng so sánh tổng hợp giữa `FCFS`, `Round Robin` và `Improved Round Robin` (kèm đối chiếu tổng thời gian chạy với `Burst Time`).
 
-## Quy tắc điều phối
+## Cách chạy bằng Code::Blocks
 
-- Hàng đợi sẵn sàng theo FIFO, mỗi lượt chạy tối đa `q`.
-- Các tiến trình đến cùng lúc được xếp theo thứ tự trong tệp.
-- Tiến trình đến đúng lúc hết lượt vào hàng **trước** tiến trình vừa bị ngắt.
+Đặt thư mục dự án ở đường dẫn không dấu, không khoảng trắng (ví dụ `C:\CPU_Sim`).
 
-## Kiểm thử
+1. Mở Code::Blocks, chọn `File -> New -> Project... -> Console application -> C++`.
+2. Đảm bảo trong project chỉ có một file `main.cpp`.
+3. Chọn `Project -> Add files...` và thêm các file:
+   * Headers: `FCFS.h`, `round_robin.h`, `ImprovedRR.h`, `Input.h`, `Interface.h`
+   * Sources: `FCFS.cpp`, `round_robin.cpp`, `ImprovedRR.cpp`, `Input.cpp`, `Interface.cpp`, `main.cpp`
+4. Nhấn `Build -> Rebuild` (hoặc `F9`) để biên dịch và chạy.
 
-Thời gian chờ trung bình của RR khớp với `expected.csv` (làm tròn 2 chữ số):
+Không cần thêm các file dữ liệu test trong `01_CPU/` vào project Code::Blocks.
 
-| Bộ dữ liệu | sample | single | tie | idle | cpu10 | cpu100 | cpu1000 |
-|---|---|---|---|---|---|---|---|
-| Chờ TB | 1,50 | 0,00 | 3,33 | 0,00 | 65,30 | 494,24 | 4877,70 |
+## Kịch bản sử dụng
 
-`invalid.txt` bị từ chối vì `q = 0`.
+* `1`: Nhập danh sách tiến trình từ bàn phím.
+* `2`: Đọc danh sách tiến trình từ file `.txt` (ví dụ `sample.txt`, `single.txt`, `idle.txt`, `tie.txt`).
+* `3`: Xem danh sách tiến trình và `q` hiện tại.
+* `4`: Thay đổi Time Quantum (`q`).
+* `5`: Chạy thuật toán `FCFS`.
+* `6`: Chạy thuật toán `Round Robin (RR)`.
+* `7`: Chạy thuật toán `Improved Round Robin`.
+* `8`: So sánh cả ba thuật toán.
+* `0`: Thoát chương trình.
 
-## Ảnh hưởng của lượng tử (cpu10)
+## Dữ liệu kiểm thử (`01_CPU/`)
 
-| q | Chờ TB | Đáp ứng TB | Số lần đổi |
-|---|---|---|---|
-| 2 | 69,10 | 6,20 | 67 |
-| 4 | 65,30 | 13,10 | 34 |
-| 8 | 63,70 | 24,70 | 20 |
-| 16 | 68,90 | 42,30 | 14 |
-
-## Thành viên
-
-| Họ tên | MSSV | Phần việc |
-|---|---|---|
-| _(điền)_ | _(điền)_ | Round Robin |
-| _(điền)_ | _(điền)_ | _(điền)_ |
+* `single.txt`, `sample.txt`, `idle.txt`, `tie.txt`: Kiểm tra các trường hợp cơ bản, CPU rỗi và đến cùng lúc.
+* `cpu10.txt`, `cpu100.txt`, `cpu1000.txt`: Kiểm tra với số lượng tiến trình lớn.
+* `invalid.txt`: Kiểm tra từ chối dữ liệu lỗi (chương trình giữ nguyên dữ liệu cũ).
+* `expected.csv`: Dùng để đối chiếu kết quả đầu ra.
