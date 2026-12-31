@@ -1,55 +1,87 @@
 #include "round_robin.h"
+
 #include <algorithm>
+#include <cstddef>
+#include <numeric>
 #include <queue>
-using namespace std;
 
-namespace RR {
+RRResult runRoundRobin(std::vector<Process> processes, int quantum) {
+    RRResult result;
+    if (processes.empty() || quantum <= 0) return result;
+    for (const Process& p : processes)
+        if (p.at < 0 || p.bt <= 0) return result;  // dữ liệu không hợp lệ
 
-vector<Slice> roundRobin(vector<Process>& p, int quantum) {
-    // Sắp theo thời điểm đến (trùng nhau thì giữ thứ tự nhập)
-    stable_sort(p.begin(), p.end(), [](const Process& a, const Process& b) {
-        return a.arrival < b.arrival;
+    const std::size_t n = processes.size();
+
+    // Thứ tự theo thời điểm đến, vẫn giữ nguyên thứ tự của processes
+    std::vector<std::size_t> order(n);
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+        return processes[a].at < processes[b].at;
     });
 
-    vector<Slice> gantt;
-    queue<int> ready;     // lưu chỉ số tiến trình
-    size_t next = 0, done = 0;
-    int time = 0;
+    std::vector<int> remaining(n);
+    std::vector<bool> started(n, false);
+    for (std::size_t i = 0; i < n; i++) remaining[i] = processes[i].bt;
 
-    auto admit = [&]() {  // đưa các tiến trình đã đến vào hàng đợi
-        while (next < p.size() && p[next].arrival <= time)
-            ready.push(next++);
+    std::queue<std::size_t> ready;
+    std::size_t next = 0, done = 0;
+    int time = 0;
+    std::string lastPid;
+    bool hasLast = false;
+
+    auto admit = [&]() {
+        while (next < n && processes[order[next]].at <= time)
+            ready.push(order[next++]);
     };
 
-    while (done < p.size()) {
+    while (done < n) {
         admit();
-        if (ready.empty()) {  // CPU rảnh, nhảy tới tiến trình kế tiếp
-            gantt.push_back({0, time, p[next].arrival});
-            time = p[next].arrival;
+        if (ready.empty()) {  // CPU rảnh
+            int arrival = processes[order[next]].at;
+            result.gantt.push_back({"Idle", time, arrival});
+            time = arrival;
+            hasLast = false;  // chạy lại sau khi rảnh không tính là chuyển ngữ cảnh
             continue;
         }
 
-        int i = ready.front();
+        std::size_t i = ready.front();
         ready.pop();
-        Process& cur = p[i];
-        if (cur.start == -1) cur.start = time;
+        Process& cur = processes[i];
 
-        int run = min(quantum, cur.remaining);
-        gantt.push_back({cur.id, time, time + run});
+        if (!started[i]) {
+            started[i] = true;
+            cur.rt = time - cur.at;
+        }
+        if (hasLast && lastPid != cur.pid) result.contextSwitches++;
+        lastPid = cur.pid;
+        hasLast = true;
+
+        int run = std::min(quantum, remaining[i]);
+        result.gantt.push_back({cur.pid, time, time + run});
         time += run;
-        cur.remaining -= run;
+        remaining[i] -= run;
 
-        // Quy ước: tiến trình mới đến vào hàng đợi TRƯỚC tiến trình vừa hết quantum
-        admit();
+        admit();  // tiến trình mới đến vào hàng đợi trước
 
-        if (cur.remaining > 0) {
+        if (remaining[i] > 0) {
             ready.push(i);
         } else {
-            cur.completion = time;
+            cur.ct = time;
+            cur.tat = cur.ct - cur.at;
+            cur.wt = cur.tat - cur.bt;
             done++;
         }
     }
-    return gantt;
-}
 
-}  // namespace RR
+    for (const Process& p : processes) {
+        result.avgTAT += p.tat;
+        result.avgWT += p.wt;
+        result.avgRT += p.rt;
+    }
+    result.avgTAT /= n;
+    result.avgWT /= n;
+    result.avgRT /= n;
+    result.processes = processes;
+    return result;
+}
